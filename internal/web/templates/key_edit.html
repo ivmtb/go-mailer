@@ -1,0 +1,22 @@
+{{define "title"}}Edit {{.Key.Name}}{{end}}
+{{define "content"}}
+<a class="back" href="/admin/keys/{{.Key.ID}}"><svg class="i"><use href="#i-back"/></svg>{{.Key.Name}}</a>
+<header class="page-head">
+  <div class="head-with-icon">
+    {{template "kindicon" .Key.Kind}}
+    <div>
+      <p class="eyebrow">Edit {{if eq .Key.Kind "browser"}}website form key{{else}}server / app key{{end}}</p>
+      <h1>{{.Key.Name}}</h1>
+    </div>
+  </div>
+</header>
+<section class="card form-card">
+  <form method="post" action="/admin/keys/{{.Key.ID}}/edit" class="form">
+    {{template "keyfields" .}}
+    <div class="form-actions">
+      <button type="submit" class="btn primary"><svg class="i"><use href="#i-check"/></svg>Save changes</button>
+      <a class="btn ghost" href="/admin/keys/{{.Key.ID}}">Cancel</a>
+    </div>
+  </form>
+</section>
+{{end}}

@@ -1,0 +1,53 @@
+{{define "title"}}New API key{{end}}
+{{define "content"}}
+<a class="back" href="/admin/keys"><svg class="i"><use href="#i-back"/></svg>API keys</a>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">New API key</p>
+    <h1>{{if .Choose}}Where will this key be used?{{else if eq .Key.Kind "browser"}}Website form key{{else}}Server / app key{{end}}</h1>
+  </div>
+</header>
+
+<ol class="steps">
+  <li class="{{if .Choose}}current{{else}}done{{end}}"><span>1</span>Type</li>
+  <li class="{{if not .Choose}}current{{end}}"><span>2</span>Details</li>
+  <li><span>3</span>Copy key</li>
+</ol>
+
+{{if .Choose}}
+<div class="choice-grid">
+  <a class="choice" href="/admin/keys/new?type=server">
+    {{template "kindicon" "server"}}
+    <h2>Server or app</h2>
+    <p>Your backend sends the email: password resets, login links, notifications, or a form that posts to your server first.</p>
+    <ul class="ticks">
+      <li><svg class="i"><use href="#i-check"/></svg>Send to any recipient</li>
+      <li><svg class="i"><use href="#i-check"/></svg>HTTP API and SMTP</li>
+      <li><svg class="i"><use href="#i-check"/></svg>Kept secret on your server</li>
+    </ul>
+    <span class="choice-cta">Choose <svg class="i"><use href="#i-arrow"/></svg></span>
+  </a>
+  <a class="choice" href="/admin/keys/new?type=browser">
+    {{template "kindicon" "browser"}}
+    <h2>Website form</h2>
+    <p>A contact or enquiry form sends straight from the visitor's browser with JavaScript. No backend needed.</p>
+    <ul class="ticks">
+      <li><svg class="i"><use href="#i-check"/></svg>Works only on your website</li>
+      <li><svg class="i"><use href="#i-check"/></svg>Only delivers to your inbox</li>
+      <li><svg class="i"><use href="#i-check"/></svg>Safe to put in page code</li>
+    </ul>
+    <span class="choice-cta">Choose <svg class="i"><use href="#i-arrow"/></svg></span>
+  </a>
+</div>
+{{else}}
+<section class="card form-card">
+  <form method="post" action="/admin/keys" class="form">
+    {{template "keyfields" .}}
+    <div class="form-actions">
+      <button type="submit" class="btn primary"><svg class="i"><use href="#i-key"/></svg>Create key</button>
+      <a class="btn ghost" href="/admin/keys/new">Change type</a>
+    </div>
+  </form>
+</section>
+{{end}}
+{{end}}

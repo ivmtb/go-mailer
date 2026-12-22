@@ -1,0 +1,63 @@
+# Local development / testing stack: go-mailer + Mailpit.
+#
+#   docker compose -f docker-compose.dev.yml up --build
+#
+#   Admin UI:   http://localhost:8080/admin   (admin / dev-password-123)
+#   Mailpit:    http://localhost:8025         (every sent email ends up here)
+#   SMTP:       localhost:587 (STARTTLS, self-signed) / localhost:465 (TLS)
+#
+# Nothing leaves your machine: go-mailer relays all mail to Mailpit, which
+# catches it instead of delivering it.
+#
+# Smoke test (runs the whole flow automatically against the running stack):
+#   docker compose -f docker-compose.dev.yml run --rm smoke
+services:
+  go-mailer:
+    build: .
+    environment:
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: dev-password-123
+      MAIL_HOSTNAME: mail.example.test
+      BASE_URL: http://localhost:8080      # http → session cookie works without HTTPS
+      DELIVERY_MODE: relay
+      RELAY_HOST: mailpit
+      RELAY_PORT: "1025"
+      RELAY_TLS: none
+      SMTP_ALLOW_INSECURE_AUTH: "true"     # local only: allow AUTH without TLS
+      TRUST_PROXY: "false"
+      AUTH_FAIL_BAN_COUNT: "100"           # don't ban yourself while testing
+      KEEP_BODIES: "true"                  # show full message source in the admin UI
+      LOG_LEVEL: debug
+    ports:
+      - "8080:8080"
+      - "587:587"
+      - "465:465"
+    volumes:
+      - dev-data:/data
+    depends_on:
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "8025:8025"   # web UI + API
+
+  # One-shot end-to-end test; only runs when invoked explicitly.
+  smoke:
+    image: alpine:3.22
+    profiles: ["test"]
+    depends_on:
+      - go-mailer
+      - mailpit
+    volumes:
+      - ./test:/test:ro
+    entrypoint: ["sh", "-c", "apk add -q --no-cache curl >/dev/null && sh /test/smoke.sh"]
+    environment:
+      GOMAILER_URL: http://go-mailer:8080
+      GOMAILER_SMTP: go-mailer
+      MAILPIT_URL: http://mailpit:8025
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: dev-password-123
+
+volumes:
+  dev-data:

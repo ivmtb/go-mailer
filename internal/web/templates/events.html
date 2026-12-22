@@ -1,0 +1,41 @@
+{{define "title"}}Event log{{end}}
+{{define "content"}}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Protection</p>
+    <h1>Event log</h1>
+    <p class="lede">Accepted and refused submissions, delivery attempts, failed logins, bans and admin changes.</p>
+  </div>
+</header>
+<div class="filter-bar">
+  <nav class="seg-tabs" aria-label="Level">
+    {{range .Tabs}}<a href="?level={{.Value}}&amp;q={{$.Filter.Query}}" {{if eq .Value $.Filter.Level}}aria-current="true"{{end}}>{{.Label}}</a>{{end}}
+  </nav>
+  <form method="get" class="search">
+    <input type="hidden" name="level" value="{{.Filter.Level}}">
+    <svg class="i"><use href="#i-search"/></svg>
+    <input name="q" value="{{.Filter.Query}}" placeholder="Search text or IP…" aria-label="Search">
+  </form>
+</div>
+{{if .Events}}
+<section class="card flush">
+  <ol class="event-list">
+    {{range .Events}}
+    <li class="ev-{{.Level}}">
+      <span class="ev-icon"><svg class="i"><use href="#i-{{if eq .Level "error"}}x{{else if eq .Level "warn"}}alert{{else if eq .Kind "delivery"}}send{{else if eq .Kind "admin"}}edit{{else if eq .Kind "security"}}shield{{else}}check{{end}}"/></svg></span>
+      <div class="ev-body">
+        <p>{{.Text}}</p>
+        <span class="muted tiny">{{fmtTime .TS}} · {{.Kind}}{{with .IP}} · <code>{{.}}</code>{{end}}{{if .MessageID}} · <a href="/admin/messages/{{.MessageID}}">message #{{.MessageID}}</a>{{end}}</span>
+      </div>
+    </li>
+    {{end}}
+  </ol>
+</section>
+<nav class="pager">
+  {{if gt .PageNum 1}}<a class="btn" href="?page={{sub .PageNum 1}}&amp;level={{.Filter.Level}}&amp;q={{.Filter.Query}}"><svg class="i"><use href="#i-back"/></svg>Newer</a>{{end}}
+  {{if .HasNext}}<a class="btn" href="?page={{add .PageNum 1}}&amp;level={{.Filter.Level}}&amp;q={{.Filter.Query}}">Older<svg class="i"><use href="#i-arrow"/></svg></a>{{end}}
+</nav>
+{{else}}
+<div class="empty big-empty"><div class="empty-art"><span class="kind-icon k-globe"><svg class="i"><use href="#i-activity"/></svg></span></div><h2>No events</h2><p class="muted">Nothing matches this filter.</p></div>
+{{end}}
+{{end}}

@@ -1,0 +1,64 @@
+{{define "title"}}{{.Key.Name}}{{end}}
+{{define "content"}}
+<a class="back" href="/admin/keys"><svg class="i"><use href="#i-back"/></svg>API keys</a>
+<header class="page-head">
+  <div class="head-with-icon">
+    {{template "kindicon" .Key.Kind}}
+    <div>
+      <p class="eyebrow">{{if eq .Key.Kind "browser"}}Website form key{{else}}Server / app key{{end}}</p>
+      <h1>{{.Key.Name}} {{if .Key.Active}}<span class="badge ok">active</span>{{else}}<span class="badge">paused</span>{{end}}</h1>
+      <p class="lede"><code>{{.Key.Prefix}}…</code> · created {{.Key.CreatedAt.Format "Jan 2, 2006"}} · last used {{ago .Key.LastUsedAt}}</p>
+    </div>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="/admin/keys/{{.Key.ID}}/edit"><svg class="i"><use href="#i-edit"/></svg>Edit</a>
+    <form method="post" action="/admin/keys/{{.Key.ID}}/toggle" {{if .Key.Active}}data-confirm="Pause this key? Apps using it will be refused until you resume it."{{end}}>
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit" class="btn">{{if .Key.Active}}<svg class="i"><use href="#i-pause"/></svg>Pause{{else}}<svg class="i"><use href="#i-play"/></svg>Resume{{end}}</button>
+    </form>
+  </div>
+</header>
+
+<div class="two-col">
+  <section class="card">
+    <div class="card-head"><h2>What this key can do</h2><a class="link-arrow" href="/admin/keys/{{.Key.ID}}/edit">Change <svg class="i"><use href="#i-arrow"/></svg></a></div>
+    <ul class="rules">
+      {{range .Rules}}
+      <li><span class="rule-icon"><svg class="i"><use href="#i-{{.Icon}}"/></svg></span><span class="rule-label">{{.Label}}</span><span class="rule-value {{if .Open}}is-open{{end}}">{{.Value}}</span></li>
+      {{end}}
+    </ul>
+  </section>
+  <section class="card stat-card">
+    <h2>Activity</h2>
+    <div class="mini-stats">
+      <div><span class="tile-num">{{num .Week}}</span><span class="muted small">messages, last 7 days</span></div>
+      <div><span class="tile-num">{{num .TotalDeliveries}}</span><span class="muted small">recipients, all time</span></div>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Use it</h2>
+  <p class="muted small">The full key was shown once when it was created. Replace <code>YOUR_API_KEY</code> with it.</p>
+  {{template "snippets" .}}
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Recent mail from this key</h2>{{if .Recent}}<a class="link-arrow" href="/admin/logs?key={{.Key.ID}}">All <svg class="i"><use href="#i-arrow"/></svg></a>{{end}}</div>
+  {{if .Recent}}
+  <ul class="feed">
+    {{range .Recent}}
+    <li><a href="/admin/messages/{{.MessageID}}">{{template "stamp" .Status}}<span class="feed-main"><strong>{{.Subject}}</strong><span class="muted">to {{.Rcpt}}</span></span><span class="feed-meta muted">{{ago .CreatedAt}}</span></a></li>
+    {{end}}
+  </ul>
+  {{else}}<div class="empty small-empty"><svg class="i"><use href="#i-inbox"/></svg><p>This key hasn't sent anything yet.</p></div>{{end}}
+</section>
+
+<section class="danger-zone">
+  <div><strong>Delete this key</strong><p class="muted small">Apps using it stop sending right away. This can't be undone; use Pause if you might need it again.</p></div>
+  <form method="post" action="/admin/keys/{{.Key.ID}}/delete" data-confirm="Delete the key &quot;{{.Key.Name}}&quot; permanently?">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button type="submit" class="btn danger"><svg class="i"><use href="#i-trash"/></svg>Delete key</button>
+  </form>
+</section>
+{{end}}

@@ -1,0 +1,60 @@
+{{define "title"}}Security{{end}}
+{{define "content"}}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Protection</p>
+    <h1>Security</h1>
+    <p class="lede">Limits that apply to everyone, blocked IP addresses, and addresses that never receive mail.</p>
+  </div>
+</header>
+
+<section class="limit-grid">
+  <div class="limit"><svg class="i"><use href="#i-key"/></svg><span class="tile-num">{{.Cfg.RateKeyPerMinute}}<small>/min</small></span><span class="muted small">per API key · {{.Cfg.RateKeyPerHour}}/hour</span></div>
+  <div class="limit"><svg class="i"><use href="#i-globe"/></svg><span class="tile-num">{{.Cfg.RateIPPerMinute}}<small>/min</small></span><span class="muted small">per client IP</span></div>
+  <div class="limit"><svg class="i"><use href="#i-mail"/></svg><span class="tile-num">{{.Cfg.RateRcptPerHour}}<small>/hour</small></span><span class="muted small">to the same recipient</span></div>
+  <div class="limit"><svg class="i"><use href="#i-lock"/></svg><span class="tile-num">{{.Cfg.AuthFailBanCount}}<small> tries</small></span><span class="muted small">failed logins → banned {{.Cfg.AuthFailBanPeriod}}</span></div>
+</section>
+<p class="hint">These come from environment variables (<code>RATE_LIMIT_*</code>, <code>AUTH_FAIL_BAN_*</code>). Each API key can set its own per-key limits.</p>
+
+<div class="two-col">
+  <section class="card">
+    <h2>Blocked IPs</h2>
+    <p class="muted small">Blocked addresses can't use the API, SMTP or this admin UI. Your IP: <code>{{.MyIP}}</code></p>
+    <form method="post" action="/admin/security/blocks" class="form compact">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field-row">
+        <div class="field grow"><label for="b-ip">IP or range</label><input id="b-ip" name="cidr" placeholder="203.0.113.7 or 203.0.113.0/24" required></div>
+        <div class="field"><label for="b-h">For</label><select id="b-h" name="hours"><option value="0">Forever</option><option value="1">1 hour</option><option value="24">1 day</option><option value="168">1 week</option><option value="720">30 days</option></select></div>
+      </div>
+      <div class="field"><label for="b-note">Note</label><input id="b-note" name="note" placeholder="Why? (optional)"></div>
+      <button type="submit" class="btn primary"><svg class="i"><use href="#i-shield"/></svg>Block</button>
+    </form>
+    <ul class="plain-list">
+      {{range .Blocks}}
+      <li>
+        <div><code>{{.CIDR}}</code>{{if .ExpiresAt.IsZero}} <span class="badge">forever</span>{{else}} <span class="badge warn">until {{.ExpiresAt.Format "Jan 2 15:04"}}</span>{{end}}<p class="muted tiny">{{if .Note}}{{.Note}} · {{end}}since {{.CreatedAt.Format "Jan 2"}}</p></div>
+        <form method="post" action="/admin/security/blocks/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn small ghost" type="submit">Unblock</button></form>
+      </li>
+      {{else}}<li class="muted small">No blocked IPs.</li>{{end}}
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Suppression list</h2>
+    <p class="muted small">Mail is never sent to these addresses. They're added automatically when a server says a mailbox doesn't exist.</p>
+    <form method="post" action="/admin/security/suppressions" class="form compact">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field"><label for="s-e">Email address</label><input id="s-e" name="email" type="email" placeholder="user@example.com" required></div>
+      <button type="submit" class="btn primary"><svg class="i"><use href="#i-x"/></svg>Suppress</button>
+    </form>
+    <ul class="plain-list">
+      {{range .Suppressions}}
+      <li>
+        <div><strong>{{.Email}}</strong><p class="muted tiny">{{.Reason}} · {{.CreatedAt.Format "Jan 2"}}</p></div>
+        <form method="post" action="/admin/security/suppressions/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="email" value="{{.Email}}"><button class="btn small ghost" type="submit">Remove</button></form>
+      </li>
+      {{else}}<li class="muted small">Empty, which is good.</li>{{end}}
+    </ul>
+  </section>
+</div>
+{{end}}

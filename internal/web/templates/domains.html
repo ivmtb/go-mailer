@@ -1,0 +1,36 @@
+{{define "title"}}Domains{{end}}
+{{define "content"}}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Setup</p>
+    <h1>Sending domains</h1>
+    <p class="lede">Mail is only sent from addresses on these domains. Each one gets its own DKIM signature.</p>
+  </div>
+</header>
+
+<form method="post" action="/admin/domains" class="add-bar">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <svg class="i"><use href="#i-globe"/></svg>
+  <input name="name" placeholder="example.com" required aria-label="Domain name" autocomplete="off">
+  <button type="submit" class="btn primary"><svg class="i"><use href="#i-plus"/></svg>Add domain</button>
+</form>
+
+{{if .Domains}}
+<div class="domain-list">
+  {{range .Domains}}
+  <a class="domain-row {{if not .Active}}is-paused{{end}}" href="/admin/domains/{{.ID}}">
+    <span class="domain-avatar">{{initial .Name}}</span>
+    <span class="domain-main"><strong>{{.Name}}</strong><span class="muted small">DKIM selector <code>{{.DKIMSelector}}</code> · added {{.CreatedAt.Format "Jan 2, 2006"}}</span></span>
+    {{if .Active}}<span class="badge ok">sending</span>{{else}}<span class="badge">paused</span>{{end}}
+    <span class="link-arrow">DNS setup <svg class="i"><use href="#i-arrow"/></svg></span>
+  </a>
+  {{end}}
+</div>
+{{else}}
+<div class="empty big-empty">
+  <div class="empty-art"><span class="kind-icon k-globe"><svg class="i"><use href="#i-globe"/></svg></span></div>
+  <h2>Add the domain you send from</h2>
+  <p class="muted">For <code>no-reply@acme.com</code>, add <code>acme.com</code>. You'll get three DNS records to publish.</p>
+</div>
+{{end}}
+{{end}}

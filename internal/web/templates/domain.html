@@ -1,0 +1,66 @@
+{{define "title"}}{{.Domain.Name}}{{end}}
+{{define "content"}}
+<a class="back" href="/admin/domains"><svg class="i"><use href="#i-back"/></svg>Domains</a>
+<header class="page-head">
+  <div class="head-with-icon">
+    <span class="domain-avatar big">{{initial .Domain.Name}}</span>
+    <div>
+      <p class="eyebrow">Sending domain</p>
+      <h1>{{.Domain.Name}} {{if .Domain.Active}}<span class="badge ok">sending</span>{{else}}<span class="badge">paused</span>{{end}}</h1>
+    </div>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="/admin/domains/{{.Domain.ID}}"><svg class="i"><use href="#i-refresh"/></svg>Check again</a>
+  </div>
+</header>
+
+<section class="card progress-card">
+  <div>
+    <h2>{{if eq .OKCount 3}}DNS fully set up{{else}}{{.OKCount}} of 3 records verified{{end}}</h2>
+    <p class="muted small">{{if eq .OKCount 3}}Receivers can verify mail from {{.Domain.Name}}.{{else}}Add the records below at your DNS provider. Changes can take a few minutes to show up.{{end}}</p>
+  </div>
+  <div class="segments">{{range .Steps}}<span class="seg {{.Check.Status}}" title="{{.Purpose}}: {{.Check.Status}}"></span>{{end}}</div>
+</section>
+
+<ol class="dns-steps">
+  {{range $i, $s := .Steps}}
+  <li class="dns-step st-{{$s.Check.Status}}">
+    <div class="dns-step-head">
+      <span class="step-num">{{add $i 1}}</span>
+      <div>
+        <h3>{{$s.Purpose}} <span class="badge {{$s.Check.Status}}">{{if eq $s.Check.Status "ok"}}verified{{else if eq $s.Check.Status "warn"}}check{{else}}missing{{end}}</span></h3>
+        <p class="muted small">{{if eq $s.Purpose "DKIM"}}Proves the mail really came from you and wasn't altered.{{else if eq $s.Purpose "SPF"}}Lists the servers allowed to send for {{$.Domain.Name}}.{{else}}Tells receivers what to do with mail that fails the checks.{{end}}</p>
+      </div>
+    </div>
+    <div class="record-grid">
+      <span class="rec-label">Type</span><code class="rec-type">{{$s.Type}}</code>
+      <span class="rec-label">Name</span>
+      <div class="copy-field"><input readonly value="{{$s.Name}}"><button type="button" class="icon-btn" data-copy title="Copy"><svg class="i"><use href="#i-copy"/></svg></button></div>
+      <span class="rec-label">Value</span>
+      <div class="copy-field"><textarea readonly rows="{{if eq $s.Purpose "DKIM"}}3{{else}}1{{end}}">{{$s.Value}}</textarea><button type="button" class="icon-btn" data-copy title="Copy"><svg class="i"><use href="#i-copy"/></svg></button></div>
+    </div>
+    <p class="hint">{{$s.Note}}</p>
+    {{if ne $s.Check.Status "ok"}}<p class="check-detail"><svg class="i"><use href="#i-alert"/></svg>{{$s.Check.Detail}}</p>{{end}}
+  </li>
+  {{end}}
+</ol>
+
+<section class="card">
+  <h2>Manage</h2>
+  <div class="manage-list">
+    <div class="manage-item">
+      <div><strong>{{if .Domain.Active}}Pause sending{{else}}Resume sending{{end}}</strong><p class="muted small">{{if .Domain.Active}}Temporarily refuse mail from {{.Domain.Name}} without losing its settings.{{else}}Allow mail from {{.Domain.Name}} again.{{end}}</p></div>
+      <form method="post" action="/admin/domains/{{.Domain.ID}}/toggle"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit" class="btn">{{if .Domain.Active}}<svg class="i"><use href="#i-pause"/></svg>Pause{{else}}<svg class="i"><use href="#i-play"/></svg>Resume{{end}}</button></form>
+    </div>
+    <div class="manage-item">
+      <div><strong>Rotate DKIM key</strong><p class="muted small">Creates a new key with a new selector. Mail is signed with it right away, so publish the new DKIM record immediately.</p></div>
+      <form method="post" action="/admin/domains/{{.Domain.ID}}/rotate" data-confirm="Generate a new DKIM key now? You'll need to publish the new DKIM record straight away."><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit" class="btn"><svg class="i"><use href="#i-refresh"/></svg>Rotate</button></form>
+    </div>
+  </div>
+</section>
+
+<section class="danger-zone">
+  <div><strong>Delete {{.Domain.Name}}</strong><p class="muted small">Stops all sending from this domain and deletes its DKIM key.</p></div>
+  <form method="post" action="/admin/domains/{{.Domain.ID}}/delete" data-confirm="Delete {{.Domain.Name}} and its DKIM key?"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit" class="btn danger"><svg class="i"><use href="#i-trash"/></svg>Delete domain</button></form>
+</section>
+{{end}}

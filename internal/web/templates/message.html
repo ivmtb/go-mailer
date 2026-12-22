@@ -1,0 +1,60 @@
+{{define "title"}}{{.Msg.Subject}}{{end}}
+{{define "content"}}
+<a class="back" href="/admin/logs"><svg class="i"><use href="#i-back"/></svg>Mail log</a>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Message #{{.Msg.ID}} · {{.Msg.Source}}</p>
+    <h1>{{if .Msg.Subject}}{{.Msg.Subject}}{{else}}(no subject){{end}}</h1>
+    <p class="lede">From <strong>{{.Msg.MailFrom}}</strong> · {{.Msg.CreatedAt.Format "Mon Jan 2, 15:04:05"}}</p>
+  </div>
+</header>
+
+<div class="two-col wide-left">
+  <section class="card">
+    <h2>Recipients</h2>
+    <ul class="rcpt-list">
+      {{range .Deliveries}}
+      <li>
+        <div class="rcpt-top">
+          <strong>{{.Rcpt}}</strong>
+          {{template "stamp" .Status}}
+        </div>
+        <p class="muted small">{{.Attempts}} attempt{{if ne .Attempts 1}}s{{end}}{{with .Via}} · via <code>{{.}}</code>{{end}}{{if eq .Status "deferred"}} · next try {{ago .NextAttemptAt}}{{end}}</p>
+        {{if .LastError}}<p class="resp-box">{{if .LastCode}}<code>{{.LastCode}}</code> {{end}}{{.LastError}}</p>{{end}}
+        {{if or (eq .Status "failed") (eq .Status "deferred")}}{{if $.Source}}
+        <form method="post" action="/admin/deliveries/{{.ID}}/retry"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn small" type="submit"><svg class="i"><use href="#i-refresh"/></svg>Retry now</button></form>
+        {{end}}{{end}}
+      </li>
+      {{end}}
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Details</h2>
+    <dl class="settings">
+      <dt>Message-ID</dt><dd><code class="break">{{.Msg.MessageID}}</code></dd>
+      <dt>API key</dt><dd>{{if .Msg.APIKeyName}}{{if .Msg.APIKeyID}}<a href="/admin/keys/{{.Msg.APIKeyID}}">{{.Msg.APIKeyName}}</a>{{else}}{{.Msg.APIKeyName}}{{end}}{{else}}<span class="muted">admin test</span>{{end}}</dd>
+      <dt>Client IP</dt><dd>{{if .Msg.ClientIP}}<code>{{.Msg.ClientIP}}</code>{{else}}—{{end}}</dd>
+      <dt>Size</dt><dd>{{num .Msg.Size}} bytes</dd>
+    </dl>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Timeline</h2>
+  <ol class="timeline">
+    {{range .Events}}
+    <li class="tl-{{.Level}}"><span class="tl-dot"></span><div><p>{{.Text}}</p><span class="muted tiny">{{.TS.Format "15:04:05"}} · {{.Kind}}</span></div></li>
+    {{else}}<li class="muted">No events recorded.</li>{{end}}
+  </ol>
+</section>
+
+{{if .Source}}
+<section class="card">
+  <h2>Headers</h2>
+  <pre class="raw">{{.Headers}}</pre>
+  <details class="table-view"><summary>Full message source</summary><pre class="raw">{{.Source}}</pre></details>
+</section>
+{{else}}
+<p class="muted small center">The message body isn't stored: it's deleted after delivery (unless <code>KEEP_BODIES=true</code>) so reset links don't linger.</p>
+{{end}}
+{{end}}

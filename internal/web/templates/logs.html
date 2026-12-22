@@ -1,0 +1,53 @@
+{{define "title"}}Mail log{{end}}
+{{define "content"}}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Overview</p>
+    <h1>Mail log</h1>
+    <p class="lede">Every recipient of every message, with its delivery status and the receiving server's last response.</p>
+  </div>
+</header>
+
+<div class="filter-bar">
+  <nav class="seg-tabs" aria-label="Status">
+    {{range .Tabs}}<a href="?status={{.Value}}&amp;q={{$.Filter.Query}}{{if $.Filter.KeyID}}&amp;key={{$.Filter.KeyID}}{{end}}" {{if eq .Value $.Filter.Status}}aria-current="true"{{end}}>{{.Label}}</a>{{end}}
+  </nav>
+  <form method="get" class="search">
+    <input type="hidden" name="status" value="{{.Filter.Status}}">
+    {{if .Filter.KeyID}}<input type="hidden" name="key" value="{{.Filter.KeyID}}">{{end}}
+    <svg class="i"><use href="#i-search"/></svg>
+    <input name="q" value="{{.Filter.Query}}" placeholder="Search recipient, sender, subject, key…" aria-label="Search">
+  </form>
+</div>
+<p class="muted small result-count">{{num .Total}} result{{if ne .Total 1}}s{{end}}{{if .Filter.KeyID}} for one API key · <a href="/admin/logs">show all</a>{{end}}</p>
+
+{{if .Deliveries}}
+<div class="table-card">
+<table class="data log-table">
+  <thead><tr><th>Status</th><th>Message</th><th>From</th><th>Attempts</th><th>Last response</th><th class="num">When</th></tr></thead>
+  <tbody>
+  {{range .Deliveries}}
+    <tr>
+      <td>{{template "stamp" .Status}}{{if eq .Status "deferred"}}<div class="muted tiny">next {{ago .NextAttemptAt}}</div>{{end}}</td>
+      <td><div class="msg-cell"><a href="/admin/messages/{{.MessageID}}"><strong>{{.Subject}}</strong></a><span class="muted">to {{.Rcpt}}</span></div></td>
+      <td class="small">{{.MailFrom}}<div class="muted tiny">{{.Source}}{{with .APIKeyName}} · {{.}}{{end}}</div></td>
+      <td class="num-cell">{{.Attempts}}</td>
+      <td class="small" title="{{.LastError}}"><div class="resp">{{if .LastCode}}<code>{{.LastCode}}</code> {{end}}{{.LastError}}</div></td>
+      <td class="num nowrap" title="{{fmtTime .CreatedAt}}">{{ago .CreatedAt}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+<nav class="pager">
+  {{if gt .PageNum 1}}<a class="btn" href="?page={{sub .PageNum 1}}&amp;status={{.Filter.Status}}&amp;q={{.Filter.Query}}{{if .Filter.KeyID}}&amp;key={{.Filter.KeyID}}{{end}}"><svg class="i"><use href="#i-back"/></svg>Newer</a>{{end}}
+  {{if .HasNext}}<a class="btn" href="?page={{add .PageNum 1}}&amp;status={{.Filter.Status}}&amp;q={{.Filter.Query}}{{if .Filter.KeyID}}&amp;key={{.Filter.KeyID}}{{end}}">Older<svg class="i"><use href="#i-arrow"/></svg></a>{{end}}
+</nav>
+{{else}}
+<div class="empty big-empty">
+  <div class="empty-art"><span class="kind-icon k-globe"><svg class="i"><use href="#i-inbox"/></svg></span></div>
+  <h2>{{if or .Filter.Status .Filter.Query}}Nothing matches{{else}}No mail yet{{end}}</h2>
+  <p class="muted">{{if or .Filter.Status .Filter.Query}}Try another filter.{{else}}Messages show up here the moment they're accepted.{{end}}</p>
+</div>
+{{end}}
+{{end}}

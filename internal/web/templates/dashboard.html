@@ -1,0 +1,122 @@
+{{define "title"}}Dashboard{{end}}
+{{define "content"}}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Overview</p>
+    <h1>{{if .Todo}}Almost there, {{.Todo}} thing{{if gt .Todo 1}}s{{end}} left to set up{{else}}All systems go{{end}}</h1>
+    <p class="lede">Delivering as <code>{{.Cfg.MailHostname}}</code> · mode <strong>{{.Cfg.DeliveryMode}}</strong>{{if .Cfg.RelayHost}} via <code>{{.Cfg.RelayHost}}</code>{{end}}</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="/admin/logs"><svg class="i"><use href="#i-logs"/></svg>Mail log</a>
+  </div>
+</header>
+
+<section class="tiles">
+  <div class="tile hero">
+    <span class="tile-label">Delivery rate · 14 days</span>
+    <span class="tile-num">{{if .Rate}}{{.Rate}}{{else}}—{{end}}</span>
+    <span class="tile-foot">{{num .Chart.TotalDelivered}} delivered · {{num .Chart.TotalFailed}} failed</span>
+  </div>
+  <a class="tile" href="/admin/logs"><span class="tile-label">Accepted · 24h</span><span class="tile-num">{{num .Stats.Messages24h}}</span><span class="tile-foot">messages</span></a>
+  <a class="tile" href="/admin/logs?status=sent"><span class="tile-label">Delivered · 24h</span><span class="tile-num">{{num .Stats.Sent24h}}</span><span class="tile-foot"><svg class="i ok-text"><use href="#i-check"/></svg>recipients</span></a>
+  <a class="tile" href="/admin/logs?status=failed"><span class="tile-label">Failed · 24h</span><span class="tile-num {{if .Stats.Failed24h}}err-text{{end}}">{{num .Stats.Failed24h}}</span><span class="tile-foot">{{if .Stats.Failed24h}}<svg class="i err-text"><use href="#i-alert"/></svg>needs a look{{else}}nothing failed{{end}}</span></a>
+  <a class="tile" href="/admin/logs?status=deferred"><span class="tile-label">Retrying</span><span class="tile-num {{if .Stats.Deferred}}warn-text{{end}}">{{num .Stats.Deferred}}</span><span class="tile-foot">{{num .Stats.Queued}} in queue</span></a>
+</section>
+
+<div class="dash">
+  <div class="dash-main">
+    <section class="card">
+      <div class="card-head">
+        <div><h2>Last 14 days</h2><p class="muted small">Recipients per day</p></div>
+        <ul class="legend">
+          <li><span class="swatch sw-delivered"></span>Delivered</li>
+          <li><span class="swatch sw-failed"></span>Failed</li>
+        </ul>
+      </div>
+      {{with .Chart}}
+      <div class="chart-wrap">
+        <svg class="chart" viewBox="0 0 {{.Width}} {{.Height}}" role="img" aria-label="Recipients delivered and failed per day, last 14 days">
+          {{range .Ticks}}
+            <line class="grid" x1="{{$.Chart.PlotLeft}}" x2="{{$.Chart.PlotRight}}" y1="{{.Y}}" y2="{{.Y}}"/>
+            <text class="axis" x="{{sub0 $.Chart.PlotLeft 8}}" y="{{.Y}}" dy="4" text-anchor="end">{{.Label}}</text>
+          {{end}}
+          {{range .Bars}}
+          <g class="bar">
+            <title>{{.Title}}</title>
+            <rect class="hit" x="{{.SlotX}}" y="0" width="{{.SlotW}}" height="{{$.Chart.Baseline}}"/>
+            {{if .DeliveredPath}}<path class="m-delivered" d="{{.DeliveredPath}}"/>{{end}}
+            {{if .FailedPath}}<path class="m-failed" d="{{.FailedPath}}"/>{{end}}
+            {{if .Label}}<text class="axis" x="{{.LabelX}}" y="{{add0 $.Chart.Baseline 20}}" text-anchor="middle">{{.Label}}</text>{{end}}
+          </g>
+          {{end}}
+        </svg>
+        {{if .Empty}}<div class="chart-empty"><svg class="i"><use href="#i-inbox"/></svg>No mail yet. Send a test email to see it here.</div>{{end}}
+      </div>
+      <details class="table-view">
+        <summary>View as table</summary>
+        <table class="data">
+          <thead><tr><th>Day</th><th class="num">Delivered</th><th class="num">Failed</th><th class="num">Pending</th></tr></thead>
+          <tbody>{{range .Days}}<tr><td>{{.Day.Format "Mon Jan 2"}}</td><td class="num">{{.Delivered}}</td><td class="num">{{.Failed}}</td><td class="num">{{.Pending}}</td></tr>{{end}}</tbody>
+        </table>
+      </details>
+      {{end}}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Latest mail</h2><a href="/admin/logs" class="link-arrow">Open log <svg class="i"><use href="#i-arrow"/></svg></a></div>
+      {{if .Recent}}
+      <ul class="feed">
+        {{range .Recent}}
+        <li>
+          <a href="/admin/messages/{{.MessageID}}">
+            {{template "stamp" .Status}}
+            <span class="feed-main"><strong>{{.Subject}}</strong><span class="muted">to {{.Rcpt}}</span></span>
+            <span class="feed-meta muted">{{ago .CreatedAt}}</span>
+          </a>
+        </li>
+        {{end}}
+      </ul>
+      {{else}}
+      <div class="empty small-empty"><svg class="i"><use href="#i-inbox"/></svg><p>Nothing sent yet.</p></div>
+      {{end}}
+    </section>
+  </div>
+
+  <aside class="dash-side">
+    <section class="card">
+      <h2>Setup checklist</h2>
+      <ul class="checklist">
+        {{range .Health}}
+        <li class="{{if .OK}}is-ok{{else if .Warn}}is-warn{{else}}is-todo{{end}}">
+          <span class="check-dot"><svg class="i"><use href="#i-{{if .OK}}check{{else if .Warn}}alert{{else}}plus{{end}}"/></svg></span>
+          <span><strong>{{if .Link}}<a href="{{.Link}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</strong><small>{{.Detail}}</small></span>
+        </li>
+        {{end}}
+      </ul>
+      {{if ne (print .Cfg.DeliveryMode) "relay"}}
+      <form method="post" action="/admin/probe-port25">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit" class="btn wide"><svg class="i"><use href="#i-refresh"/></svg>Test outbound port 25</button>
+      </form>
+      {{end}}
+    </section>
+
+    <section class="card">
+      <h2>Send a test email</h2>
+      {{if .Domains}}
+      <form method="post" action="/admin/test-send" class="form">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <div class="field"><label for="t-from">From</label><input id="t-from" name="from" required value="test@{{(index .Domains 0).Name}}"></div>
+        <div class="field"><label for="t-to">To</label><input id="t-to" name="to" type="email" required placeholder="you@example.com"></div>
+        <div class="field"><label for="t-subj">Subject</label><input id="t-subj" name="subject" required value="Hello from go-mailer"></div>
+        <div class="field"><label for="t-body">Message</label><textarea id="t-body" name="body" rows="3" required>If you can read this, delivery works.</textarea></div>
+        <button type="submit" class="btn primary wide"><svg class="i"><use href="#i-send"/></svg>Send test</button>
+      </form>
+      <p class="hint">Send it to a <a href="https://www.mail-tester.com" rel="noopener" target="_blank">mail-tester.com</a> address to score SPF, DKIM and spam.</p>
+      {{else}}
+      <div class="empty small-empty"><svg class="i"><use href="#i-globe"/></svg><p>Add a domain first.</p><a class="btn" href="/admin/domains">Add domain</a></div>
+      {{end}}
+    </section>
+  </aside>
+</div>
+{{end}}

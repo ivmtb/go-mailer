@@ -1,0 +1,39 @@
+{{define "title"}}Key created{{end}}
+{{define "content"}}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">New API key</p>
+    <h1>Your key is ready</h1>
+  </div>
+</header>
+<ol class="steps">
+  <li class="done"><span>1</span>Type</li>
+  <li class="done"><span>2</span>Details</li>
+  <li class="current"><span>3</span>Copy key</li>
+</ol>
+
+<section class="ticket">
+  <div class="ticket-main">
+    <div class="ticket-head">{{template "kindicon" .Key.Kind}}<div><strong>{{.Key.Name}}</strong><span class="muted small">{{if eq .Key.Kind "browser"}}Website form key{{else}}Server / app key{{end}}</span></div></div>
+    <div class="secret-row" data-copy-group>
+      <input class="secret" readonly value="{{.Secret}}" aria-label="API key">
+      <button type="button" class="btn primary" data-copy><svg class="i"><use href="#i-copy"/></svg>Copy</button>
+    </div>
+  </div>
+  <div class="ticket-stub">
+    <svg class="i"><use href="#i-lock"/></svg>
+    <p><strong>Copy it now.</strong> It's stored only as a hash and won't be shown again.</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Quick start</h2>
+  <p class="muted small">Your key is already filled in below.</p>
+  {{template "snippets" .}}
+</section>
+
+<div class="form-actions">
+  <a class="btn primary" href="/admin/keys/{{.Key.ID}}">Done <svg class="i"><use href="#i-arrow"/></svg></a>
+  <a class="btn ghost" href="/admin/keys">Back to all keys</a>
+</div>
+{{end}}

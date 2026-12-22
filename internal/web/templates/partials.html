@@ -1,0 +1,179 @@
+{{define "stamp"}}<span class="stamp s-{{.}}">{{if eq . "sent"}}delivered{{else if eq . "deferred"}}retrying{{else}}{{.}}{{end}}</span>{{end}}
+
+{{define "kindicon"}}<span class="kind-icon k-{{.}}"><svg class="i"><use href="#i-{{.}}"/></svg></span>{{end}}
+
+{{define "keyfields"}}
+{{$k := .Key}}
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<input type="hidden" name="kind" value="{{$k.Kind}}">
+
+<div class="field">
+  <label for="f-name">Name</label>
+  <input id="f-name" name="name" required value="{{$k.Name}}" placeholder="{{if eq $k.Kind "browser"}}acme.com contact form{{else}}Acme app, production{{end}}">
+  <p class="hint">Only for you, so you can tell keys apart.</p>
+</div>
+
+{{if eq $k.Kind "browser"}}
+<div class="field">
+  <label for="f-origins">Website address</label>
+  <textarea id="f-origins" name="origins" rows="2" required placeholder="https://acme.com">{{lines $k.Origins}}</textarea>
+  <p class="hint">The site(s) the form is on, one per line. <code>*.acme.com</code> covers subdomains. Requests from anywhere else are refused.</p>
+</div>
+<div class="field">
+  <label for="f-rcpt">Send submissions to</label>
+  <textarea id="f-rcpt" name="recipients" rows="2" required placeholder="info@acme.com">{{lines $k.Recipients}}</textarea>
+  <p class="hint">Your inbox, one address per line. This key can't email anyone else, so it's harmless if someone copies it from your page.</p>
+</div>
+{{end}}
+
+<div class="field">
+  <span class="label">Send from domain</span>
+  {{if .Domains}}
+  <div class="chips">
+    {{range .Domains}}<label class="chip"><input type="checkbox" name="domains" value="{{.Name}}" {{if contains $k.Domains .Name}}checked{{end}}><span>{{.Name}}</span></label>{{end}}
+  </div>
+  <p class="hint">Leave all unselected to allow every domain you've added.</p>
+  {{else}}
+  <p class="hint warn-text">You haven't added a domain yet. <a href="/admin/domains">Add one</a> before sending.</p>
+  {{end}}
+</div>
+
+{{if ne $k.Kind "browser"}}
+<div class="field">
+  <span class="label">How your app connects</span>
+  <div class="toggles">
+    <label class="toggle"><input type="checkbox" name="allow_api" {{if $k.AllowAPI}}checked{{end}}><span><strong>HTTP API</strong><small>POST /api/v1/send</small></span></label>
+    <label class="toggle"><input type="checkbox" name="allow_smtp" {{if $k.AllowSMTP}}checked{{end}}><span><strong>SMTP</strong><small>user <code>{{.Cfg.SMTPUsername}}</code>, key as password</small></span></label>
+  </div>
+</div>
+{{end}}
+
+<details class="advanced" {{if or $k.IPs (and (ne $k.Kind "browser") $k.Recipients) $k.RatePerMinute $k.RatePerHour}}open{{end}}>
+  <summary>Extra restrictions <span class="muted">(optional)</span></summary>
+  <div class="advanced-body">
+    {{if ne $k.Kind "browser"}}
+    <div class="field">
+      <label for="f-rcpt2">Only send to</label>
+      <textarea id="f-rcpt2" name="recipients" rows="2" placeholder="anyone&#10;or: team@acme.com, @acme.com">{{lines $k.Recipients}}</textarea>
+      <p class="hint">Leave empty for password resets and login links (any recipient). Use <code>@domain</code> for a whole domain.</p>
+    </div>
+    {{end}}
+    <div class="field">
+      <label for="f-ips">Only from these IP addresses</label>
+      <textarea id="f-ips" name="ips" rows="2" placeholder="any IP&#10;or: 203.0.113.10, 10.0.0.0/8">{{lines $k.IPs}}</textarea>
+      <p class="hint">Your servers' IPs or CIDR ranges.{{if eq $k.Kind "browser"}} Usually left empty for browser keys, since visitors come from anywhere.{{end}}</p>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="f-rpm">Max per minute</label>
+        <input id="f-rpm" type="number" min="0" name="rate_per_minute" value="{{if $k.RatePerMinute}}{{$k.RatePerMinute}}{{end}}" placeholder="{{.Cfg.RateKeyPerMinute}} (default)">
+      </div>
+      <div class="field">
+        <label for="f-rph">Max per hour</label>
+        <input id="f-rph" type="number" min="0" name="rate_per_hour" value="{{if $k.RatePerHour}}{{$k.RatePerHour}}{{end}}" placeholder="{{.Cfg.RateKeyPerHour}} (default)">
+      </div>
+    </div>
+  </div>
+</details>
+{{end}}
+
+{{define "snippets"}}
+{{$key := "YOUR_API_KEY"}}{{if .Secret}}{{$key = .Secret}}{{end}}
+{{$ex := .Example}}
+<div class="tabs" data-tabs>
+  <div class="tab-list" role="tablist">
+    {{if eq .Key.Kind "browser"}}
+      <button type="button" role="tab" data-tab="js">Website form</button>
+      <button type="button" role="tab" data-tab="curl">cURL test</button>
+    {{else}}
+      {{if .Key.AllowAPI}}<button type="button" role="tab" data-tab="curl">cURL</button><button type="button" role="tab" data-tab="node">Node.js</button>{{end}}
+      {{if .Key.AllowSMTP}}<button type="button" role="tab" data-tab="smtp">SMTP</button><button type="button" role="tab" data-tab="env">Laravel .env</button>{{end}}
+    {{end}}
+  </div>
+
+  {{if eq .Key.Kind "browser"}}
+  <div class="tab-panel" data-panel="js">
+    <p class="hint">Paste this on <code>{{$ex.Origin}}</code>. It sends the form's fields to <code>{{$ex.To}}</code>, with the visitor's address as reply-to.</p>
+    <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code>&lt;form id="contact"&gt;
+  &lt;input name="name" placeholder="Name" required&gt;
+  &lt;input name="email" type="email" placeholder="Email" required&gt;
+  &lt;textarea name="message" placeholder="Message" required&gt;&lt;/textarea&gt;
+  &lt;button&gt;Send&lt;/button&gt;
+&lt;/form&gt;
+&lt;script&gt;
+document.getElementById("contact").addEventListener("submit", async (e) =&gt; {
+  e.preventDefault();
+  const f = e.target;
+  const res = await fetch("{{.BaseURL}}/api/v1/send", {
+    method: "POST",
+    headers: { "Authorization": "Bearer {{$key}}", "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: "Website &lt;form@{{$ex.Domain}}&gt;",
+      to: "{{$ex.To}}",
+      reply_to: f.email.value,
+      subject: "New message from " + f.name.value,
+      text: f.message.value,
+    }),
+  });
+  alert(res.ok ? "Thanks! Your message was sent." : "Sorry, something went wrong.");
+});
+&lt;/script&gt;</code></pre></div>
+  </div>
+  {{end}}
+
+  {{if or (eq .Key.Kind "browser") .Key.AllowAPI}}
+  <div class="tab-panel" data-panel="curl">
+    <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code>curl -X POST {{.BaseURL}}/api/v1/send \
+  -H "Authorization: Bearer {{$key}}" \{{if eq .Key.Kind "browser"}}
+  -H "Origin: {{$ex.Origin}}" \{{end}}
+  -H "Content-Type: application/json" \
+  -d '{
+    "from": "Acme &lt;no-reply@{{$ex.Domain}}&gt;",
+    "to": "{{$ex.To}}",
+    "subject": "{{if eq .Key.Kind "browser"}}Test from the contact form{{else}}Reset your password{{end}}",
+    "text": "Hello from go-mailer"
+  }'</code></pre></div>
+  </div>
+  {{end}}
+
+  {{if and (ne .Key.Kind "browser") .Key.AllowAPI}}
+  <div class="tab-panel" data-panel="node">
+    <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code>await fetch("{{.BaseURL}}/api/v1/send", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer " + process.env.GOMAILER_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    from: "Acme &lt;no-reply@{{$ex.Domain}}&gt;",
+    to: user.email,
+    subject: "Your login link",
+    html: `&lt;a href="${link}"&gt;Log in to Acme&lt;/a&gt;`,
+  }),
+});</code></pre></div>
+  </div>
+  {{end}}
+
+  {{if and (ne .Key.Kind "browser") .Key.AllowSMTP}}
+  <div class="tab-panel" data-panel="smtp">
+    <dl class="settings">
+      <dt>Server</dt><dd><code>{{.Cfg.MailHostname}}</code></dd>
+      <dt>Port</dt><dd><code>587</code> STARTTLS{{if .Cfg.SMTPSAddr}} · or <code>465</code> SSL/TLS{{end}}</dd>
+      <dt>Username</dt><dd><code>{{.Cfg.SMTPUsername}}</code></dd>
+      <dt>Password</dt><dd><code class="break">{{$key}}</code></dd>
+      <dt>From address</dt><dd>anything <code>@{{$ex.Domain}}</code></dd>
+    </dl>
+    <p class="hint">Works with WordPress SMTP plugins, Nodemailer, Django, Rails, and anything else that can send over SMTP.</p>
+  </div>
+  <div class="tab-panel" data-panel="env">
+    <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code>MAIL_MAILER=smtp
+MAIL_HOST={{.Cfg.MailHostname}}
+MAIL_PORT=587
+MAIL_USERNAME={{.Cfg.SMTPUsername}}
+MAIL_PASSWORD={{$key}}
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=no-reply@{{$ex.Domain}}</code></pre></div>
+  </div>
+  {{end}}
+</div>
+{{end}}

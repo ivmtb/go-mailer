@@ -1,0 +1,51 @@
+# go-mailer: works on Dokploy and Coolify ("Docker Compose" deployment).
+#
+# 1. In the platform, assign your mail hostname (e.g. https://mail.example.com)
+#    as the domain of the "go-mailer" service, container port 8080, with
+#    Let's Encrypt enabled. This serves the admin UI + HTTP API via Traefik.
+# 2. SMTP ports 587/465 are published straight on the host (Traefik does not
+#    proxy them). Open them in your firewall.
+# 3. To give SMTP a trusted TLS certificate, uncomment the acme.json volume
+#    for your platform plus TRAEFIK_ACME_FILE and `user`: go-mailer then reuses
+#    the certificate Traefik obtained for MAIL_HOSTNAME.
+services:
+  go-mailer:
+    build: .
+    restart: unless-stopped
+    # Traefik's acme.json is root-only (mode 600), so reading it requires root:
+    # user: "0:0"
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      MAIL_HOSTNAME: ${MAIL_HOSTNAME:?set MAIL_HOSTNAME}
+      BASE_URL: ${BASE_URL:-}
+      # TRAEFIK_ACME_FILE: /traefik/acme.json
+      DELIVERY_MODE: ${DELIVERY_MODE:-direct}
+      RELAY_HOST: ${RELAY_HOST:-}
+      RELAY_PORT: ${RELAY_PORT:-587}
+      RELAY_USERNAME: ${RELAY_USERNAME:-}
+      RELAY_PASSWORD: ${RELAY_PASSWORD:-}
+      RELAY_TLS: ${RELAY_TLS:-starttls}
+      SMTP_USERNAME: ${SMTP_USERNAME:-gomail}
+      RATE_LIMIT_KEY_PER_MINUTE: ${RATE_LIMIT_KEY_PER_MINUTE:-30}
+      RATE_LIMIT_KEY_PER_HOUR: ${RATE_LIMIT_KEY_PER_HOUR:-500}
+      RATE_LIMIT_IP_PER_MINUTE: ${RATE_LIMIT_IP_PER_MINUTE:-30}
+      RATE_LIMIT_RECIPIENT_PER_HOUR: ${RATE_LIMIT_RECIPIENT_PER_HOUR:-20}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      KEEP_BODIES: ${KEEP_BODIES:-false}
+      REAL_IP_HEADER: ${REAL_IP_HEADER:-}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "587:587"
+      - "465:465"
+    expose:
+      - "8080"
+    volumes:
+      - go-mailer-data:/data
+      # Dokploy:
+      # - /etc/dokploy/traefik/dynamic/acme.json:/traefik/acme.json:ro
+      # Coolify:
+      # - /data/coolify/proxy/acme.json:/traefik/acme.json:ro
+
+volumes:
+  go-mailer-data:

@@ -1,0 +1,22 @@
+{{define "title"}}Log in{{end}}
+{{define "content"}}
+<div class="login">
+  <section class="login-art" aria-hidden="true">
+    <div class="postmark"><span>{{.Hostname}}</span></div>
+    {{template "logo" "login"}}
+    <p class="login-tag">Transactional mail,<br>delivered.</p>
+    <p class="login-sub">Contact forms · password resets · login links</p>
+  </section>
+  <section class="login-panel">
+    <h1>Welcome back</h1>
+    <p class="muted">Log in to manage <strong>{{.Hostname}}</strong></p>
+    {{with .Error}}<div class="toast err"><svg class="i"><use href="#i-alert"/></svg><span>{{.}}</span></div>{{end}}
+    <form method="post" action="/admin/login" class="form">
+      <div class="field"><label for="u">Username</label><input id="u" name="username" autocomplete="username" required autofocus></div>
+      <div class="field"><label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required></div>
+      <button type="submit" class="btn primary wide"><svg class="i"><use href="#i-lock"/></svg>Log in</button>
+    </form>
+    <p class="hint">The login is set by <code>ADMIN_USERNAME</code> / <code>ADMIN_PASSWORD</code> on the server.</p>
+  </section>
+</div>
+{{end}}

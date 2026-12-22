@@ -1,0 +1,38 @@
+{{define "title"}}API keys{{end}}
+{{define "content"}}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Setup</p>
+    <h1>API keys</h1>
+    <p class="lede">One key per app or website. Each key has its own limits, so a leaked key can only do what you allowed.</p>
+  </div>
+  {{if .Keys}}<div class="head-actions"><a class="btn primary" href="/admin/keys/new"><svg class="i"><use href="#i-plus"/></svg>New API key</a></div>{{end}}
+</header>
+
+{{if .Keys}}
+<div class="key-grid">
+  {{range .Keys}}
+  <a class="key-card {{if not .Active}}is-paused{{end}}" href="/admin/keys/{{.ID}}">
+    <div class="key-card-top">
+      {{template "kindicon" .Kind}}
+      {{if .Active}}<span class="badge ok">active</span>{{else}}<span class="badge">paused</span>{{end}}
+    </div>
+    <h3>{{.Name}}</h3>
+    <p class="muted small">{{if eq .Kind "browser"}}Website form · {{if .Origins}}{{index .Origins 0}}{{end}}{{else}}Server / app · {{if and .AllowAPI .AllowSMTP}}API + SMTP{{else if .AllowAPI}}API{{else}}SMTP{{end}}{{end}}</p>
+    <div class="key-card-foot">
+      <code>{{.Prefix}}…</code>
+      <span class="muted small">{{with index $.Usage .ID}}{{num .}} this week{{else}}{{if .LastUsedAt.IsZero}}never used{{else}}used {{ago .LastUsedAt}}{{end}}{{end}}</span>
+    </div>
+  </a>
+  {{end}}
+  <a class="key-card new" href="/admin/keys/new"><svg class="i"><use href="#i-plus"/></svg><span>New API key</span></a>
+</div>
+{{else}}
+<div class="empty big-empty">
+  <div class="empty-art">{{template "kindicon" "server"}}{{template "kindicon" "browser"}}</div>
+  <h2>Create your first API key</h2>
+  <p class="muted">Apps use a key to send over the HTTP API or SMTP. Websites use one to send contact-form submissions.</p>
+  <a class="btn primary" href="/admin/keys/new"><svg class="i"><use href="#i-plus"/></svg>New API key</a>
+</div>
+{{end}}
+{{end}}
