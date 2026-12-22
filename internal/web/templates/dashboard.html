@@ -7,6 +7,7 @@
     <p class="lede">Delivering as <code>{{.Cfg.MailHostname}}</code> · mode <strong>{{.Cfg.DeliveryMode}}</strong>{{if .Cfg.RelayHost}} via <code>{{.Cfg.RelayHost}}</code>{{end}}</p>
   </div>
   <div class="head-actions">
+    <a class="btn" href="/admin/guide"><svg class="i"><use href="#i-book"/></svg>Setup guide</a>
     <a class="btn" href="/admin/logs"><svg class="i"><use href="#i-logs"/></svg>Mail log</a>
   </div>
 </header>
@@ -108,7 +109,7 @@
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <div class="field"><label for="t-from">From</label><input id="t-from" name="from" required value="test@{{(index .Domains 0).Name}}"></div>
         <div class="field"><label for="t-to">To</label><input id="t-to" name="to" type="email" required placeholder="you@example.com"></div>
-        <div class="field"><label for="t-subj">Subject</label><input id="t-subj" name="subject" required value="Hello from go-mailer"></div>
+        <div class="field"><label for="t-subj">Subject</label><input id="t-subj" name="subject" required value="Hello from GoMailer"></div>
         <div class="field"><label for="t-body">Message</label><textarea id="t-body" name="body" rows="3" required>If you can read this, delivery works.</textarea></div>
         <button type="submit" class="btn primary wide"><svg class="i"><use href="#i-send"/></svg>Send test</button>
       </form>

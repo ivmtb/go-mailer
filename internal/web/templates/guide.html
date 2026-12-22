@@ -1,0 +1,320 @@
+{{define "title"}}Setup guide{{end}}
+{{define "content"}}
+{{$host := .Cfg.MailHostname}}{{$ex := .Example}}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Setup</p>
+    <h1>Setup guide</h1>
+    <p class="lede">Everything you need to start sending, with this server's real settings filled in: DNS records, the HTTP API, SMTP, and contact forms on websites.</p>
+  </div>
+</header>
+
+<div class="guide-tabs" data-tabs data-hash>
+<div class="guide-tablist" role="tablist" aria-label="Setup guide sections">
+  <button type="button" role="tab" data-tab="dns"><span>1</span>DNS records</button>
+  <button type="button" role="tab" data-tab="api"><span>2</span>HTTP API</button>
+  <button type="button" role="tab" data-tab="smtp"><span>3</span>SMTP</button>
+  <button type="button" role="tab" data-tab="forms"><span>4</span>Website forms</button>
+</div>
+
+<!-- ───────────────────────────── DNS ───────────────────────────── -->
+<section class="card guide-section" id="dns" data-panel="dns">
+  <div class="card-head">
+    <div>
+      <h2>DNS records</h2>
+      <p class="muted small">Receiving servers use DNS to decide whether your mail is genuine. Without these records, mail lands in spam or is rejected.</p>
+    </div>
+  </div>
+
+  <h3 class="guide-sub">What's needed and why</h3>
+  <div class="table-card">
+    <table class="data guide-req">
+      <thead><tr><th>Record</th><th>Where</th><th>What it does</th><th>Needed?</th></tr></thead>
+      <tbody>
+        <tr><td><strong>A</strong></td><td><code>{{$host}}</code></td><td>Points the server's hostname at its IP. The admin UI, API and SMTP all use it.</td><td><span class="badge ok">required</span></td></tr>
+        <tr><td><strong>PTR</strong> (reverse DNS)</td><td>Server IP → <code>{{$host}}</code></td><td>Lets receivers look up the IP and get your hostname back. Set it in your <em>hosting provider's</em> panel, not at your DNS provider.</td><td>{{if .Direct}}<span class="badge ok">required</span>{{else}}<span class="badge">not needed in relay mode</span>{{end}}</td></tr>
+        <tr><td><strong>DKIM</strong> (TXT)</td><td><code>selector._domainkey.<em>yourdomain</em></code></td><td>Publishes the public key that matches GoMailer's signature, proving the mail is yours and unaltered.</td><td><span class="badge ok">required</span></td></tr>
+        <tr><td><strong>SPF</strong> (TXT)</td><td><code><em>yourdomain</em></code></td><td>Lists the servers allowed to send for the domain. Only <strong>one</strong> SPF record per domain is allowed, so merge into an existing one.</td><td><span class="badge ok">required</span></td></tr>
+        <tr><td><strong>DMARC</strong> (TXT)</td><td><code>_dmarc.<em>yourdomain</em></code></td><td>Tells receivers what to do when SPF/DKIM fail, and where to send reports. Gmail and Yahoo expect it.</td><td><span class="badge warn">recommended</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="guide-sub">This server: <code>{{$host}}</code></h3>
+  <ul class="checklist">
+    <li class="{{if .Host.IPs}}is-ok{{else}}is-todo{{end}}">
+      <span class="check-dot"><svg class="i"><use href="#i-{{if .Host.IPs}}check{{else}}x{{end}}"/></svg></span>
+      <span><strong>A record</strong><small>{{if .Host.IPs}}{{$host}} → {{join .Host.IPs ", "}}{{else}}{{.Host.Err}}{{end}}</small></span>
+    </li>
+    {{if .Direct}}
+    <li class="{{if .Host.PTROK}}is-ok{{else}}is-warn{{end}}">
+      <span class="check-dot"><svg class="i"><use href="#i-{{if .Host.PTROK}}check{{else}}alert{{end}}"/></svg></span>
+      <span><strong>Reverse DNS (PTR)</strong><small>{{if .Host.PTRs}}{{join .Host.PTRs " · "}}{{else}}Not checked: the hostname doesn't resolve yet.{{end}}{{if not .Host.PTROK}} Should point to {{$host}}.{{end}}</small></span>
+    </li>
+    {{end}}
+  </ul>
+
+  <h3 class="guide-sub">Your sending domains</h3>
+  {{if .Domains}}
+    {{range .Domains}}
+    <div class="guide-domain">
+      <div class="guide-domain-head">
+        <span class="domain-avatar">{{initial .Domain.Name}}</span>
+        <strong>{{.Domain.Name}}</strong>
+        <a class="link-arrow" href="/admin/domains/{{.Domain.ID}}">Check status <svg class="i"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="table-card">
+        <table class="data guide-records">
+          <thead><tr><th>Purpose</th><th>Type</th><th>Name</th><th>Value</th></tr></thead>
+          <tbody>
+          {{range .Records}}
+            <tr>
+              <td><strong>{{.Purpose}}</strong></td>
+              <td><code>{{.Type}}</code></td>
+              <td><div class="copy-field"><input readonly value="{{.Name}}"><button type="button" class="icon-btn" data-copy title="Copy"><svg class="i"><use href="#i-copy"/></svg></button></div></td>
+              <td><div class="copy-field"><input readonly value="{{.Value}}"><button type="button" class="icon-btn" data-copy title="Copy"><svg class="i"><use href="#i-copy"/></svg></button></div></td>
+            </tr>
+          {{end}}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {{end}}
+    <p class="hint">DNS changes can take from a few minutes to a few hours to show up. Open a domain to re-run the checks.</p>
+  {{else}}
+    <div class="empty small-empty">
+      <p>No sending domains yet. Add the domain you send from (for example <code>example.com</code>) and its records appear here.</p>
+      <a class="btn primary small" href="/admin/domains"><svg class="i"><use href="#i-plus"/></svg>Add a domain</a>
+    </div>
+  {{end}}
+</section>
+
+<!-- ───────────────────────────── API ───────────────────────────── -->
+<section class="card guide-section" id="api" data-panel="api">
+  <div class="card-head">
+    <div>
+      <h2>HTTP API</h2>
+      <p class="muted small">Send with one JSON request. The best option for your own backend code.</p>
+    </div>
+    <a class="btn small" href="/admin/keys/new?type=server"><svg class="i"><use href="#i-key"/></svg>Create a server key</a>
+  </div>
+
+  <dl class="settings">
+    <dt>Endpoint</dt><dd><code>POST {{.BaseURL}}/api/v1/send</code></dd>
+    <dt>Auth</dt><dd><code>Authorization: Bearer YOUR_API_KEY</code> (or <code>X-API-Key: YOUR_API_KEY</code>)</dd>
+    <dt>Body</dt><dd><code>Content-Type: application/json</code></dd>
+  </dl>
+
+  <div class="tabs" data-tabs>
+    <div class="tab-list" role="tablist">
+      <button type="button" role="tab" data-tab="curl">cURL</button>
+      <button type="button" role="tab" data-tab="node">Node.js</button>
+      <button type="button" role="tab" data-tab="php">PHP</button>
+      <button type="button" role="tab" data-tab="python">Python</button>
+    </div>
+    <div class="tab-panel" data-panel="curl">
+      <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code>curl -X POST {{.BaseURL}}/api/v1/send \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "from": "Acme &lt;no-reply@{{$ex}}&gt;",
+    "to": "user@example.org",
+    "subject": "Reset your password",
+    "text": "Reset it here: https://app.{{$ex}}/reset/abc",
+    "html": "&lt;p&gt;&lt;a href=\"https://app.{{$ex}}/reset/abc\"&gt;Reset your password&lt;/a&gt;&lt;/p&gt;"
+  }'</code></pre></div>
+    </div>
+    <div class="tab-panel" data-panel="node">
+      <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code>const res = await fetch("{{.BaseURL}}/api/v1/send", {
+  method: "POST",
+  headers: {
+    "Authorization": `Bearer ${process.env.GOMAILER_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    from: "Acme &lt;no-reply@{{$ex}}&gt;",
+    to: user.email,
+    subject: "Your login link",
+    html: `&lt;a href="${link}"&gt;Log in to Acme&lt;/a&gt;`,
+  }),
+});
+if (!res.ok) throw new Error((await res.json()).error);</code></pre></div>
+    </div>
+    <div class="tab-panel" data-panel="php">
+      <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code>$ch = curl_init("{{.BaseURL}}/api/v1/send");
+curl_setopt_array($ch, [
+    CURLOPT_POST           =&gt; true,
+    CURLOPT_RETURNTRANSFER =&gt; true,
+    CURLOPT_HTTPHEADER     =&gt; [
+        "Authorization: Bearer " . getenv("GOMAILER_KEY"),
+        "Content-Type: application/json",
+    ],
+    CURLOPT_POSTFIELDS     =&gt; json_encode([
+        "from"    =&gt; "Acme &lt;no-reply@{{$ex}}&gt;",
+        "to"      =&gt; $user-&gt;email,
+        "subject" =&gt; "Reset your password",
+        "html"    =&gt; "&lt;a href=\"$link\"&gt;Reset your password&lt;/a&gt;",
+    ]),
+]);
+$response = curl_exec($ch);
+$status   = curl_getinfo($ch, CURLINFO_HTTP_CODE); // 202 = queued</code></pre></div>
+    </div>
+    <div class="tab-panel" data-panel="python">
+      <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code>import os, requests
+
+r = requests.post(
+    "{{.BaseURL}}/api/v1/send",
+    headers={"Authorization": f"Bearer {os.environ['GOMAILER_KEY']}"},
+    json={
+        "from": "Acme &lt;no-reply@{{$ex}}&gt;",
+        "to": user.email,
+        "subject": "Your login link",
+        "text": f"Log in: {link}",
+    },
+    timeout=10,
+)
+r.raise_for_status()  # 202 = queued</code></pre></div>
+    </div>
+  </div>
+
+  <div class="two-col guide-tables">
+    <div>
+      <h3 class="guide-sub">Fields</h3>
+      <div class="table-card">
+        <table class="data">
+          <tbody>
+            <tr><td><code>from</code></td><td><strong>Required.</strong> <code>addr</code> or <code>Name &lt;addr&gt;</code> on one of your domains.</td></tr>
+            <tr><td><code>to</code> <code>cc</code> <code>bcc</code></td><td>String or array. At least one recipient.</td></tr>
+            <tr><td><code>subject</code></td><td><strong>Required.</strong></td></tr>
+            <tr><td><code>text</code> <code>html</code></td><td>At least one. Send both for the best inbox placement.</td></tr>
+            <tr><td><code>reply_to</code></td><td>String or array, such as the visitor's address.</td></tr>
+            <tr><td><code>headers</code></td><td>Object. <code>X-*</code>, <code>In-Reply-To</code>, <code>References</code>, <code>List-Unsubscribe</code>…</td></tr>
+            <tr><td><code>attachments</code></td><td><code>[{"filename","content" (base64),"content_type"}]</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <h3 class="guide-sub">Responses</h3>
+      <div class="table-card">
+        <table class="data">
+          <tbody>
+            <tr><td><span class="badge ok">202</span></td><td>Queued. Returns <code>id</code>, <code>message_id</code>, <code>queued</code>, <code>suppressed</code>.</td></tr>
+            <tr><td><span class="badge fail">401</span></td><td>Missing or invalid API key.</td></tr>
+            <tr><td><span class="badge fail">403</span></td><td>Refused by a rule: domain, recipient, website, IP or block.</td></tr>
+            <tr><td><span class="badge warn">422</span></td><td>Invalid request: missing field or bad address.</td></tr>
+            <tr><td><span class="badge warn">429</span></td><td>Rate limited. Retry after 60 seconds.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">Errors come back as <code>{"error": "…"}</code>. Delivery happens in the background; follow it in the <a href="/admin/logs">Mail log</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── SMTP ───────────────────────────── -->
+<section class="card guide-section" id="smtp" data-panel="smtp">
+  <div class="card-head">
+    <div>
+      <h2>SMTP</h2>
+      <p class="muted small">For apps and plugins that already speak SMTP: WordPress, Laravel, Django, Nodemailer, Rails, and so on.</p>
+    </div>
+    <a class="btn small" href="/admin/keys/new?type=server"><svg class="i"><use href="#i-key"/></svg>Create a server key</a>
+  </div>
+
+  <dl class="settings">
+    <dt>Host</dt><dd><code>{{$host}}</code></dd>
+    <dt>Port</dt><dd><code>587</code> with STARTTLS <span class="muted">(recommended)</span>, or <code>465</code> with SSL/TLS</dd>
+    <dt>Username</dt><dd><code>{{.Cfg.SMTPUsername}}</code></dd>
+    <dt>Password</dt><dd>an API key with SMTP access</dd>
+    <dt>From address</dt><dd>any address on your domains, such as <code>no-reply@{{$ex}}</code></dd>
+  </dl>
+  {{if .SelfSigned}}
+  <p class="check-detail"><svg class="i"><use href="#i-alert"/></svg><span>This server uses a self-signed certificate, so SMTP clients must turn off certificate verification. Set <code>TRAEFIK_ACME_FILE</code> or <code>TLS_CERT_FILE</code> to use a trusted one.</span></p>
+  {{end}}
+
+  <div class="tabs" data-tabs>
+    <div class="tab-list" role="tablist">
+      <button type="button" role="tab" data-tab="laravel">Laravel</button>
+      <button type="button" role="tab" data-tab="wp">WordPress</button>
+      <button type="button" role="tab" data-tab="nodemailer">Nodemailer</button>
+      <button type="button" role="tab" data-tab="django">Django</button>
+      <button type="button" role="tab" data-tab="symfony">Symfony</button>
+    </div>
+    <div class="tab-panel" data-panel="laravel">
+      <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code>MAIL_MAILER=smtp
+MAIL_HOST={{$host}}
+MAIL_PORT=587
+MAIL_USERNAME={{.Cfg.SMTPUsername}}
+MAIL_PASSWORD=YOUR_API_KEY
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=no-reply@{{$ex}}
+MAIL_FROM_NAME="${APP_NAME}"</code></pre></div>
+    </div>
+    <div class="tab-panel" data-panel="wp">
+      <p class="hint">Install a plugin such as <strong>WP Mail SMTP</strong> or <strong>FluentSMTP</strong>, choose "Other SMTP", and enter:</p>
+      <dl class="settings">
+        <dt>SMTP host</dt><dd><code>{{$host}}</code></dd>
+        <dt>Encryption</dt><dd>TLS</dd>
+        <dt>SMTP port</dt><dd><code>587</code></dd>
+        <dt>Authentication</dt><dd>On</dd>
+        <dt>Username</dt><dd><code>{{.Cfg.SMTPUsername}}</code></dd>
+        <dt>Password</dt><dd>your API key</dd>
+        <dt>From email</dt><dd><code>wordpress@{{$ex}}</code>, and turn on "Force from email"</dd>
+      </dl>
+    </div>
+    <div class="tab-panel" data-panel="nodemailer">
+      <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code>import nodemailer from "nodemailer";
+
+const transporter = nodemailer.createTransport({
+  host: "{{$host}}",
+  port: 587,
+  secure: false, // STARTTLS on 587; use port 465 with secure: true for TLS
+  auth: { user: "{{.Cfg.SMTPUsername}}", pass: process.env.GOMAILER_KEY },
+});
+
+await transporter.sendMail({
+  from: "Acme &lt;no-reply@{{$ex}}&gt;",
+  to: user.email,
+  subject: "Your login link",
+  text: `Log in: ${link}`,
+});</code></pre></div>
+    </div>
+    <div class="tab-panel" data-panel="django">
+      <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code># settings.py
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "{{$host}}"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = "{{.Cfg.SMTPUsername}}"
+EMAIL_HOST_PASSWORD = os.environ["GOMAILER_KEY"]
+DEFAULT_FROM_EMAIL = "no-reply@{{$ex}}"</code></pre></div>
+    </div>
+    <div class="tab-panel" data-panel="symfony">
+      <div class="code"><button type="button" class="copy-btn" data-copy-code><svg class="i"><use href="#i-copy"/></svg>Copy</button><pre><code># .env
+MAILER_DSN=smtp://{{.Cfg.SMTPUsername}}:YOUR_API_KEY@{{$host}}:587</code></pre></div>
+    </div>
+  </div>
+  <p class="hint">The envelope sender and the <code>From:</code> header must both be on an allowed domain. <code>Bcc:</code> headers are removed before sending, and every message is DKIM-signed automatically.</p>
+</section>
+
+<!-- ───────────────────────────── Forms ───────────────────────────── -->
+<section class="card guide-section" id="forms" data-panel="forms">
+  <div class="card-head">
+    <div>
+      <h2>Contact forms on websites</h2>
+      <p class="muted small">Send straight from a web page with JavaScript, no backend needed.</p>
+    </div>
+    <a class="btn small" href="/admin/keys/new?type=browser"><svg class="i"><use href="#i-browser"/></svg>Create a website key</a>
+  </div>
+  <p>Anything in a web page is public, so use a <strong>Website form</strong> key. It:</p>
+  <ul class="ticks">
+    <li><svg class="i"><use href="#i-check"/></svg>works only from the websites you list (checked against the browser's <code>Origin</code>)</li>
+    <li><svg class="i"><use href="#i-check"/></svg>can only deliver to the inboxes you list, such as <code>info@{{$ex}}</code></li>
+    <li><svg class="i"><use href="#i-check"/></svg>can't use SMTP</li>
+  </ul>
+  <p class="hint">If someone copies the key from your page, the worst they can do is send you mail, which rate limits keep in check. After you create the key, GoMailer shows a ready-to-paste HTML form with the key filled in.</p>
+  <p class="hint">If your form posts to your own backend first, use a server key from the backend instead, so the key never reaches the browser.</p>
+</section>
+</div>
+{{end}}

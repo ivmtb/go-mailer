@@ -50,7 +50,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	slog.Info("starting go-mailer", "version", version, "hostname", cfg.MailHostname, "delivery", cfg.DeliveryMode)
+	slog.Info("starting GoMailer", "version", version, "hostname", cfg.MailHostname, "delivery", cfg.DeliveryMode)
 
 	st, err := store.Open(cfg.DataDir)
 	if err != nil {

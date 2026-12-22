@@ -58,6 +58,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/test-send", s.auth(s.testSend))
 	mux.HandleFunc("POST /admin/probe-port25", s.auth(s.probePort25))
 
+	mux.HandleFunc("GET /admin/guide", s.auth(s.guidePage))
 	mux.HandleFunc("GET /admin/domains", s.auth(s.domainsPage))
 	mux.HandleFunc("POST /admin/domains", s.auth(s.domainCreate))
 	mux.HandleFunc("GET /admin/domains/{id}", s.auth(s.domainPage))

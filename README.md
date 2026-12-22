@@ -1,8 +1,12 @@
-# go-mailer
+# GoMailer
 
 A small self-hosted **transactional email** service written in Go: contact-form submissions, password resets, login links, notifications. It's not built for marketing or bulk mail.
 
 One binary, one container, one SQLite file. No Postfix, no OpenDKIM, no Redis.
+
+![GoMailer dashboard](docs/images/dashboard.png)
+
+**Documentation:** [docs/](docs/README.md): [features](docs/features.md) · [getting started](docs/getting-started.md) · [deployment](docs/deployment.md) · [configuration](docs/configuration.md) · [sending email](docs/sending-email.md) · [admin UI](docs/admin-ui.md) · [security](docs/security.md) · [troubleshooting](docs/troubleshooting.md)
 
 - **SMTP submission**: port 587 (STARTTLS) and 465 (TLS). Username `gomail`, password = API key
 - **HTTP API**: `POST /api/v1/send` with a Bearer API key, CORS support for browser forms
@@ -11,22 +15,22 @@ One binary, one container, one SQLite file. No Postfix, no OpenDKIM, no Redis.
 - **API keys** scoped per key: sender domains, allowed recipients, allowed websites (origins), allowed client IPs, rate limits, API and/or SMTP access
 - **Rate limiting** per key, per client IP and per recipient address
 - **IP block list** with automatic bans after repeated failed logins
-- **Queue with retries**: backoff 1m → 5m → 15m → 1h → 4h → 8h → 12h, permanent errors fail at once
+- **Queue with retries**: backoff 1m → 5m → 15m → 1h → 4h → 8h → 12h → 24h, permanent errors fail at once
 - **Suppression list**, filled automatically when a mailbox doesn't exist
 - **Logs** in the admin UI: per-recipient status, delivery timeline, SMTP responses, rejected submissions, security events
 - **Delivery modes**: `direct` (straight to MX), `relay` (SES/Postmark/Mailgun/…), or `direct_fallback_relay`
-- **Admin UI** login comes from `.env` only and cannot be changed from the UI
+- **Admin UI** with a dashboard, a built-in **setup guide** (DNS, API, SMTP, website forms filled in with your settings), domains, API keys, mail log and security. The login comes from `.env` only and cannot be changed from the UI
 
 ```
  websites / apps ──HTTP API──┐
-                             ├─► go-mailer ─► policy ─► DKIM sign ─► SQLite queue ─► worker ─► recipient MX (port 25)
+                             ├─► GoMailer ──► policy ─► DKIM sign ─► SQLite queue ─► worker ─► recipient MX (port 25)
  apps (SMTP 587/465) ────────┘     (Traefik routes the UI/API;                                  └─► or upstream relay
                                     SMTP ports are published directly)
 ```
 
 ## Run it locally (with Mailpit)
 
-`docker-compose.dev.yml` starts go-mailer together with [Mailpit](https://mailpit.axllent.org), which catches every email so nothing is really sent. You only need Docker.
+`docker-compose.dev.yml` starts GoMailer together with [Mailpit](https://mailpit.axllent.org), which catches every email so nothing is really sent. You only need Docker.
 
 ```bash
 docker compose -f docker-compose.dev.yml up --build -d
@@ -78,7 +82,7 @@ docker compose -f docker-compose.dev.yml down -v             # stop and wipe dat
    ```
 4. Assign the domain `mail.example.com` to the `go-mailer` service on **port 8080** with HTTPS/Let's Encrypt. The admin UI is then at `https://mail.example.com/admin`.
 5. **Open ports 587 and 465** in the server firewall. They are published directly, not through Traefik.
-6. **SMTP certificate (recommended):** uncomment the `acme.json` volume for your platform, `TRAEFIK_ACME_FILE` and `user: "0:0"` in `docker-compose.yml`. go-mailer then reuses the certificate Traefik got for `mail.example.com` and reloads it when Traefik renews it. Without this, a self-signed certificate is used and SMTP clients have to skip certificate verification.
+6. **SMTP certificate (recommended):** uncomment the `acme.json` volume for your platform, `TRAEFIK_ACME_FILE` and `user: "0:0"` in `docker-compose.yml`. GoMailer then reuses the certificate Traefik got for `mail.example.com` and reloads it when Traefik renews it. Without this, a self-signed certificate is used and SMTP clients have to skip certificate verification.
 7. Log in, add your sending domain(s), publish the DNS records shown, and create API keys.
 
 ### Direct delivery checklist (`DELIVERY_MODE=direct`)

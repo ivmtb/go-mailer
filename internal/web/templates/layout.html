@@ -2,6 +2,7 @@
 {{define "icons"}}<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
 <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.5"/></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.3 3.6 5.3 3.6 8.5s-1.1 6.2-3.6 8.5c-2.5-2.3-3.6-5.3-3.6-8.5s1.1-6.2 3.6-8.5z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4.5 5.5A2 2 0 0 1 6.5 3.5H19v14H6.5a2 2 0 0 0-2 2z"/><path d="M4.5 19.5a2 2 0 0 0 2 2H19v-4M8.5 8h6.5M8.5 11.5h4.5"/></symbol>
 <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4"/><path d="m10.9 12.6 8.6-8.6M16.5 7l2.5 2.5M14 9.5l2 2"/></symbol>
 <symbol id="i-logs" viewBox="0 0 24 24"><path d="M4 5.5h16v13H4z"/><path d="m4 6 8 6 8-6"/><path d="M4 18.5 9.5 13M20 18.5 14.5 13"/></symbol>
 <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 5 14 2.5-7h4"/></symbol>
@@ -35,7 +36,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>{{block "title" .}}go-mailer{{end}} · {{.Hostname}}</title>
+<title>{{block "title" .}}GoMailer{{end}} · {{.Hostname}}</title>
 <link rel="stylesheet" href="/admin/static/style.css">
 <script src="/admin/static/app.js" defer></script>
 </head>
@@ -44,12 +45,13 @@
 {{if .LoggedIn}}
 <div class="shell">
   <aside class="side">
-    <a class="brand" href="/admin">{{template "logo" "side"}}<span class="brand-text"><strong>go-mailer</strong><small>{{.Hostname}}</small></span></a>
+    <a class="brand" href="/admin">{{template "logo" "side"}}<span class="brand-text"><strong>GoMailer</strong><small>{{.Hostname}}</small></span></a>
     <nav class="nav" aria-label="Main">
       <span class="nav-label">Overview</span>
       <a href="/admin" {{if eq .Page "dashboard"}}aria-current="page"{{end}}><svg class="i"><use href="#i-dashboard"/></svg>Dashboard</a>
       <a href="/admin/logs" {{if or (eq .Page "logs") (eq .Page "message")}}aria-current="page"{{end}}><svg class="i"><use href="#i-logs"/></svg>Mail log</a>
       <span class="nav-label">Setup</span>
+      <a href="/admin/guide" {{if eq .Page "guide"}}aria-current="page"{{end}}><svg class="i"><use href="#i-book"/></svg>Setup guide</a>
       <a href="/admin/domains" {{if or (eq .Page "domains") (eq .Page "domain")}}aria-current="page"{{end}}><svg class="i"><use href="#i-globe"/></svg>Domains</a>
       <a href="/admin/keys" {{if or (eq .Page "keys") (eq .Page "key") (eq .Page "key_new") (eq .Page "key_edit") (eq .Page "key_created")}}aria-current="page"{{end}}><svg class="i"><use href="#i-key"/></svg>API keys</a>
       <span class="nav-label">Protection</span>

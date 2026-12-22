@@ -76,7 +76,7 @@ for s in reset contact smtp; do
 done
 
 echo "admin pages"
-for p in "" /domains /domains/1 /keys /keys/new "/keys/new?type=server" "/keys/new?type=browser" /keys/1 /keys/1/edit /security /logs "/logs?key=1&status=sent" /messages/1 /events "/events?level=warn"; do
+for p in "" /guide /domains /domains/1 /keys /keys/new "/keys/new?type=server" "/keys/new?type=browser" /keys/1 /keys/1/edit /security /logs "/logs?key=1&status=sent" /messages/1 /events "/events?level=warn"; do
   c=$(curl -s -b $J -o /dev/null -w '%{http_code}' "$B/admin$p"); [ "$c" = 200 ] || fail "/admin$p → $c"
 done; pass "all pages render"
 

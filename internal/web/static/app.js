@@ -44,14 +44,42 @@ document.addEventListener("click", (e) => {
 });
 
 // Tabs: [data-tabs] containing [data-tab] buttons and [data-panel] panels.
+// Groups can be nested (code tabs inside guide tabs), so each group only
+// controls the buttons/panels whose nearest [data-tabs] ancestor is itself.
+// With [data-hash], the selected tab follows the URL hash (#api).
 document.querySelectorAll("[data-tabs]").forEach((root) => {
-  const tabs = [...root.querySelectorAll("[data-tab]")];
-  const panels = [...root.querySelectorAll("[data-panel]")];
+  const own = (sel) => [...root.querySelectorAll(sel)].filter((el) => el.closest("[data-tabs]") === root);
+  const tabs = own("[data-tab]");
+  const panels = own("[data-panel]");
   if (!tabs.length) return;
-  const select = (name) => {
-    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+  const useHash = root.hasAttribute("data-hash");
+  const names = tabs.map((t) => t.dataset.tab);
+  const select = (name, focus) => {
+    tabs.forEach((t) => {
+      const on = t.dataset.tab === name;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) t.focus();
+    });
     panels.forEach((p) => (p.hidden = p.dataset.panel !== name));
   };
-  tabs.forEach((t) => t.addEventListener("click", () => select(t.dataset.tab)));
-  select(tabs[0].dataset.tab);
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => {
+      select(t.dataset.tab);
+      if (useHash) history.replaceState(null, "", "#" + t.dataset.tab);
+    });
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      tabs[(i + d + tabs.length) % tabs.length].click();
+      tabs[(i + d + tabs.length) % tabs.length].focus();
+    });
+  });
+  const fromHash = () => {
+    const h = location.hash.slice(1);
+    return useHash && names.includes(h) ? h : null;
+  };
+  select(fromHash() || names[0]);
+  if (useHash) window.addEventListener("hashchange", () => { const h = fromHash(); if (h) select(h); });
 });

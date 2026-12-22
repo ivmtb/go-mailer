@@ -590,3 +590,41 @@ pre.raw { background: var(--sunken); border: 1px solid var(--line); border-radiu
   .danger-zone, .manage-item { flex-direction: column; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------------------------------------------------------------- setup guide */
+
+.guide-tablist { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px; margin-bottom: 18px; background: var(--sunken); border: 1px solid var(--line); border-radius: 16px; }
+.guide-tablist button { flex: 1 1 150px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 14px; border: 0; border-radius: 11px; background: transparent; color: var(--muted); font: 600 .95rem/1 var(--sans); cursor: pointer; transition: background .12s, color .12s; }
+.guide-tablist button:hover { color: var(--text); }
+.guide-tablist button span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--line); color: var(--muted); font: 700 .76rem/1 var(--mono); }
+.guide-tablist button[aria-selected="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow), inset 0 0 0 1px var(--line-strong); }
+.guide-tablist button[aria-selected="true"] span { background: var(--stamp); color: var(--stamp-text); }
+.guide-section { display: flex; flex-direction: column; gap: 14px; }
+.guide-section > .card-head { margin-bottom: 0; }
+.guide-section h2 { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; }
+.guide-num { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--stamp); color: var(--stamp-text); font: 700 .9rem/1 var(--mono); }
+.guide-sub { margin: 10px 0 0; font-size: .95rem; }
+.guide-sub code { font-size: .85em; }
+.guide-section .table-card { box-shadow: none; }
+.guide-section .tabs { margin-top: 0; }
+.guide-section .checklist { margin: 0; }
+.guide-domain { display: flex; flex-direction: column; gap: 10px; }
+.guide-domain + .guide-domain { margin-top: 10px; }
+.guide-domain-head { display: flex; align-items: center; gap: 12px; }
+.guide-domain-head .domain-avatar { width: 32px; height: 32px; font-size: .9rem; border-radius: 9px; }
+.guide-domain-head .domain-avatar::after { display: none; }
+.guide-domain-head .link-arrow { margin-left: auto; }
+table.guide-records td { vertical-align: middle; }
+table.guide-records td:nth-child(3) { min-width: 220px; }
+table.guide-records td:nth-child(4) { min-width: 280px; width: 50%; }
+.guide-records input { padding: 7px 10px; }
+.guide-records .icon-btn { width: 34px; height: 34px; }
+.guide-tables { margin-top: 4px; }
+.guide-tables table.data td:first-child { white-space: nowrap; }
+@media (max-width: 560px) {
+  table.guide-req { min-width: 640px; }
+  table.guide-records { min-width: 680px; }
+  .guide-section > .card-head { flex-wrap: wrap; }
+  .guide-tablist button { flex-basis: 40%; font-size: .86rem; padding: 10px; }
+}
+table.guide-records td:nth-child(2) { white-space: nowrap; }

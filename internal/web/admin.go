@@ -149,7 +149,7 @@ func (s *Server) redirect(w http.ResponseWriter, r *http.Request, to, kind, text
 
 // ---------------------------------------------------------------- templates
 
-var pages = []string{"login", "dashboard", "domains", "domain", "keys", "key_new", "key", "key_edit", "key_created", "security", "logs", "message", "events"}
+var pages = []string{"login", "guide", "dashboard", "domains", "domain", "keys", "key_new", "key", "key_edit", "key_created", "security", "logs", "message", "events"}
 
 func (s *Server) loadTemplates() error {
 	funcs := template.FuncMap{

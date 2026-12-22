@@ -131,7 +131,7 @@ document.getElementById("contact").addEventListener("submit", async (e) =&gt; {
     "from": "Acme &lt;no-reply@{{$ex.Domain}}&gt;",
     "to": "{{$ex.To}}",
     "subject": "{{if eq .Key.Kind "browser"}}Test from the contact form{{else}}Reset your password{{end}}",
-    "text": "Hello from go-mailer"
+    "text": "Hello from GoMailer"
   }'</code></pre></div>
   </div>
   {{end}}
